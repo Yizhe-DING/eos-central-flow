@@ -1,0 +1,226 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=25mm,top=21mm,bottom=22mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\R}{\mathbb R}
+\newcommand{\dd}{\delta}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\src}[1]{\texttt{\detokenize{#1}}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus .6pt}
+\setlength{\emergencystretch}{1.2em}
+\linespread{1.10}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries Action drift and central-flow tracking\\[3pt] at a simple stability threshold}\\[7pt]
+Yizhe Ding \quad$\cdot$\quad 4 December 2026
+\end{center}
+
+\begin{abstract}\noindent
+We prove that unit-step Euclidean gradient descent follows a projected central flow on a curved valley when a single normal Hessian eigenvalue reaches two. For bounded entry depth and fixed slow time, one threshold on the perturbation size gives an ambient position estimate, an absolute error bound for the drift of the physical oscillator action, and a rank-one limit for the normal second moment. The drift rate contains the covariant Hessians of sharpness and tilt, a correction from stable normal modes, and transport of the sharpness gradient along the flow. We prove these statements in Lean and construct three instances of the full hypotheses. Counterexamples identify why the proof needs directional control of the Fermi remainder and why the entry conditions matter. For standard forms we also record exact two-cycles, an example without exact two-cycles on a stationary critical sheet, and a sharp exit law.
+\end{abstract}
+
+\section{From the gradient step to the slow flow}
+Consider the discrete orbit $z_{k+1}=z_k-\nabla(g+\eps h)(z_k)$ in $\R^d$ and write $t=k\eps$. Use a local Fermi tube
+\[
+ \Phi(y,\xi)=\gamma(y)+N(y)\xi,\qquad
+ (y,\xi)\in U\times B_r(0)\subset\R^m\times\R^{q+1},\quad m\ge1,\ q\ge0.
+\]
+Here $U$ is open, $N(y)$ is an orthonormal normal frame, and the base metric $G=(D\gamma)^\top D\gamma$ is positive definite. The map is a smooth coordinate chart with smooth inverse on its image. The ambient losses are smooth there. The coordinate potentials agree with the pullbacks on the tube and admit smooth extensions as in the formal data. Along $\xi=0$ the main potential and its first normal derivative vanish. The fiber Hessian has a unit top eigenvector $v(y)$ with eigenvalue $s(y)>2-\eta$. On $v^\perp$ its spectrum lies in $[\eta,2-\eta]$, for a fixed $0<\eta\le1$. The stable eigenvalues may cross. A change of sign of $v$ preserves every conclusion below.
+
+Write $h_V=h\circ\gamma$. All gradients and Hessians on the base use $G$. Set
+\[
+ a=|\nabla_G s|_G,\qquad \beta=-\ip{\nabla_Gs}{\nabla_G h_V}_G,\qquad
+ \sigma^2=2\beta/a^2,\qquad F=-\nabla_G h_V-\tfrac12\sigma^2\nabla_Gs .
+\]
+The term $\sigma^2\nabla_Gs/2$ removes the component of $-\nabla_G h_V$ across the threshold. A reference arc $Y:[0,T]\to U$ solves $Y'=F(Y)$ on $s=2$, with $a>0$ and $\sigma^2>0$ throughout. Its image is compact. The constants depend on the arc and its neighborhood inside the tube.
+
+The projected trajectory is the one-mode central flow of Cohen et al.\ \cite{central}. Berthier derives a drift of fast energy in a particular driven loss \cite[Result~4.4]{berthier}. Rod flow and edge flow retain additional variables to describe oscillatory paths \cite{rod,edge}. Earlier rigorous results near a manifold of minimizers obtain edge-of-stability tracking through normalization or a nonsmooth loss. Arora, Li and Panigrahi treat perturbed normalized gradient descent and perturbed gradient descent on $\sqrt L$ \cite[Theorems~4.4 and 4.6]{alp}. Lyu, Li and Arora treat normalization layers with weight decay \cite{lla}. MacDonald and Vidal study large-step gradient descent near a manifold of flat minima without a tilt \cite{mv}. In the present setting the step is constant, the loss is smooth, and the tilt holds the sharpness at the threshold. Here the Euclidean iterates themselves give a uniform error bound for the projected trajectory, a physical area drift with an intrinsic coefficient, and a finite-window normal second moment. Section~\ref{sec:relation} gives the change of action variable connecting the two drift laws.
+
+\section{The bounded-depth theorem}
+Let $p_k=(y_k,\xi_k)=\Phi^{-1}(z_k)$, $x_k=\ip{v(y_k)}{\xi_k}$, and $w_k=\xi_k-x_kv(y_k)$. Put $h_v(y)=D_\xi(h\circ\Phi)(y,0)[v(y)]$, and define the measured amplitude $A_k=|x_k+\eps h_v(y_k)/s(y_k)|$. At the actual footpoint $y_k$ use the physical momentum $u_k=(s(y_k)-2)/\sqrt\eps$ and logarithmic amplitude $\ell_k=\log(A_k/\sqrt\eps)$. With $d_0=a^2$ the frozen Hamiltonian and measured action are
+\[
+ H_{\beta,d_0}(u,\ell)=u^2/2-\beta\ell+d_0e^{2\ell}/4,\qquad
+ I_k=\frac{1}{2\pi}\operatorname{area}\{H_{\beta,d_0}\le H_{\beta,d_0}(u_k,\ell_k)\},
+\]
+where both coefficients are evaluated at $y_k$. At the oscillator center the area is zero. Throughout, \emph{action} means this oscillator action $\frac1{2\pi}\oint u\,d\ell$ of the frozen Hamiltonian. It is a different object from the discrete symmetric Verlet action with which Regis identifies the edge coupling \cite{regis}.
+
+Let $n=\nabla_Gs/a$, let $\Lambda$ be the stable fiber Hessian, and evaluate all normal derivatives of $g\circ\Phi$ at $(y,0)$. Write $\varphi=D^3_{\xi}g[v,v,v]/6$, $\psi=D^4_{\xi}g[v,v,v,v]/24$ and $b_\perp=\tfrac12 P_{v^\perp}D^3_{\xi}g[v,v,\cdot]^\sharp$. Set $\psi_e=\psi-\ip{b_\perp}{\Lambda^{-1}b_\perp}/2$, with zero correction if $q=0$. The signed drift rate is
+\begin{equation}\label{eq:kappa}
+ \kappa=\sigma^2\!\left(a^2-\tfrac12\operatorname{Hess}_Gs(n,n)+8\psi_e-18\varphi^2\right)
+ -\operatorname{Hess}_G h_V(n,n)+d(\log a)[F].
+\end{equation}
+The coefficient $\psi_e$ is not new by itself. It has counterparts in the two-cycle criterion of Mulayoff and Stich \cite[Theorem~7]{ms} and in the normal-form coefficient $\alpha_\eta$ of MacDonald and Vidal \cite[(7)]{mv}, where squared third derivatives enter through an inverse Hessian and are combined with the fourth derivative along the top eigenvector. What \eqref{eq:kappa} adds is its role, together with the geometric and tilt terms, in the action drift rate at a persistent threshold.
+
+\textbf{Theorem S (bounded depth, verified in Lean).} Fix any such data, $T\ge0$, reference arc $Y$ and $B,M\ge0$. There exist $C,\mu>0$ such that for every $0<\eps\le\mu$, $0\le E\le M$ and $p_0$ in the chart source satisfying
+\[
+ |y_0-Y(0)|\le B\sqrt\eps,\qquad |w_0|\le B\eps,\qquad A_0=\sqrt\eps\,e^{-E},
+\]
+the following hold simultaneously. For every integer $k\ge0$ with $k\eps\le T$, $z_k$ stays in the chart image, $A_k>0$, and
+\begin{align*}
+ |z_k-\gamma(Y(k\eps))|&\le C\sqrt{\eps(1+E)},\\
+ \left|I_k-I_0\exp\!\left(\int_0^{k\eps}\kappa(Y(t))\,dt\right)\right|&\le C\sqrt\eps .
+\end{align*}
+Set $d_j=z_j-\gamma(y_j)$ and $V(y)=N(y)v(y)$. For integers $k\ge0$ and $L\ge1$ with $(k+L)\eps\le T$,
+\[
+ \left\|\frac1{L\eps}\sum_{j=0}^{L-1} d_{k+j}d_{k+j}^{\top}
+       -\sigma^2(Y(k\eps))\,V(Y(k\eps))V(Y(k\eps))^\top\right\|_{\rm op}
+ \le C\!\left(\sqrt\eps+\frac{1}{L\sqrt\eps}+L\eps\right).
+\]
+The formal bound tests every pair of ambient vectors of norm at most one. Taking $L\sqrt\eps\to\infty$ and $L\eps\to0$ gives the rank-one limit uniformly over legal windows. The absolute action estimate includes zero initial action. The theorem covers one critical eigenvalue, bounded depth, and fixed slow horizons.
+
+\section{Proof of the three estimates}
+\textbf{The physical remainder.} Put $\dd=\sqrt\eps$ and $\lambda=\eps+x^2$. The map $\xi\mapsto\Phi(y,\xi)$ is affine, so a pure normal displacement has no second-order inverse-chart error in its own fiber. A tangential displacement changes the footpoint and rotates the normal frame. In a local frame adapted to the top eigenline, Taylor expansion in signed $\dd$ on $x=O(\dd)$, $w=O(\dd^2)$ gives a tangential remainder of order $\lambda^{3/2}$. Its sum at the two ideal flip arguments has order $\lambda^2$. The normal remainder has orders $\lambda^2$ in the critical direction and $\lambda^{3/2}$ in the stable directions. The derivative of the tangential remainder has bounds $C\lambda$ along $v$ and $C\sqrt\lambda$ in stable directions on the cone $\|w\|\le K\lambda$. These bounds follow from the physical chart and the ambient gradients. Section~\ref{sec:obst} shows why the directional distinction is needed.
+
+\textbf{Stable relaxation and the two-step law.} To leading order the stable recurrence has contraction $I-\Lambda$ and forcing $-b_\perp x^2-\eps\nabla_\perp h$. The corresponding moving equilibrium is $w_*=-\Lambda^{-1}(b_\perp x^2+\eps\nabla_\perp h)$. On a controlled prefix the discrepancy is $O(\dd^3)+O(\dd^2(1-\eta)^k)$. Substitution gives $4\psi_e$ in the critical cubic force. The translation by $-\eps h_v/s$ removes the leading normal drive. A smooth quadratic change of critical coordinate corrects the asymmetric flip caused by $\varphi$.
+
+In the corrected log-amplitude and sharpness momentum, two-step averaging gives an action $J_k=I_k+O(\dd)$ on compact phase sets and the recurrence
+\[
+ \big|J_{k+2}-e^{2\kappa(y_k)\dd^2}J_k\big|
+ \le C\big(\dd^3+\dd^2(1-\eta)^k\big).
+\]
+In the leading oscillator the average of $e^{2\ell}$ over a filled sublevel is $2\beta/a^2$. The two-step area calculation contributes $8\psi_e-18\varphi^2$. Measuring area in the momentum $(s-2)/\dd$ gives the transport term $d(\log a)[F]$. Differentiating the gradients with the moving metric supplies the two covariant Hessians in \eqref{eq:kappa}. The corrected action is regular at the oscillator center.
+
+\textbf{Continuation and windows.} The upper action bound confines both phase variables on every controlled prefix and gives a positive lower bound for $A_k/\dd$. Summing the base drift and comparing to $Y$ gives an $O(\dd)$ position error. These estimates exclude a first exit before $T$. The two parity subsequences sum $O(\dd^{-2})$ local errors and one geometric entrance transient. Lipschitz comparison along $Y$ converts the discrete gain to its time integral. Summing the sharpness balance over a window leaves an endpoint momentum error of order $1/(L\dd)$, local errors of order $\dd$, and coefficient variation of order $L\dd^2$. Finitely many adapted frames cover the arc. On their overlaps the original gradient step, physical action and ambient normal displacement agree. Restarting the estimates yields the claims in the supplied coordinates.
+
+\textbf{Relation to the normal form of MacDonald and Vidal.} These tools are essentially those of MacDonald and Vidal \cite[Appendix~B]{mv}. They use coordinates $x+\nu(x)z$ built from an orthonormal normal frame, observe that the frame derivative $\nu^\top D\nu$ is antisymmetric, and reduce the stable normal directions onto the critical one with a centre manifold and a stable foliation. The stable relaxation above plays the role of that reduction. The Fermi reduction above extends their normal-form method to persistent edge-of-stability dynamics driven by a tilt potential. As they note, antisymmetry forces the rotation term to vanish only for a single normal direction. Here it removes the pairing of the critical vector with itself. With stable directions the rotation leaves the coupling $xw$ of Section~\ref{sec:obst}, which is why the proof works on the cone $\|w\|\le K\lambda$ with directional derivative bounds.
+
+\section{Three concrete Fermi tubes}
+Each construction gives the full chart, metric, frame, physical losses and a positive-time projected arc for those same data. At any initial reference point $y=Y(0)$ and any prescribed $E\ge0$, choose $y_0=y$ and $\xi_0=(\sqrt\eps e^{-E}-\eps h_v/s)v$. This lies inside the chart for all sufficiently small $\eps$ and has $B=0$.
+
+\textbf{A flat valley with two stable directions.} Embed the two-dimensional base as $y\mapsto(y,0)$ in $\R^2\oplus\R^3$ with the inclusion as normal frame. The normal potential of the A4 example has two stable eigenvalues $1/2,3/2$. Its critical axis rotates with $y$ and its threshold is curved. At the reference origin, $\varphi=1/10$, $\psi_e=p-1/48$, $\sigma^2=2$ and $d(\log a)[F]=1$. The two parameter values $p=1/64,1/8$ give opposite signs of $\kappa=16p-52/75$. The embedding realizes both cases in the ambient theorem.
+
+\textbf{An isometric parabolic cylinder.} Let $u=u(s_0)$ be the inverse of $\int_0^u\sqrt{1+z^2}\,dz$. The embedding and its upward normal are
+\[
+ \gamma(s_0,v)=(u,v,u^2/2),\qquad N=(-u,0,1)/\sqrt{1+u^2}.
+\]
+The metric is $ds_0^2+dv^2$. In ambient coordinates $(X,V,Z)$ use $P(V)=2+V+V^2$,
+\[
+ g=P(V)(Z-X^2/2)^2/2,\qquad h=-X-V+\tfrac12[P(V)(1+X^2)-2]^2.
+\]
+Along $\gamma+\xi N$ the residual $Z-X^2/2$ equals $\sqrt{1+u^2}\,\xi-u^2\xi^2/[2(1+u^2)]$. This gives the actual fiber Hessian. At the origin $F=\partial_{s_0}$, $\sigma^2=2$ and $\kappa=-1$. This last value is the instantaneous drift rate at entry.
+
+\textbf{A sphere with nontrivial intrinsic Hessian.} Write $r=|z|$, $u=z_3/r$, $v=z_2/r$, $a_0=3/5$, $R=4/5$. Let $\chi$ be a smooth radial cutoff vanishing for $r\le1/2$ and equal to one for $3/4<r<5/4$. The global ambient losses are
+\[
+ g=\tfrac12\chi(r)(2+u-a_0)(r-1)^2,\qquad h=\chi(r)(-(u-a_0)-Rv),
+\]
+extended by zero at the origin. Their local valley on the working tube lies on the positive first-coordinate hemisphere. The radial normal is $\gamma$, and the arc starts at $(R,0,a_0)$. In translated stereographic coordinates at entry, $G=(81/25)I$, $\sigma^2=2$ and $F=(4/9,0)$. The covariant Hessian of sharpness evaluated twice on the first coordinate vector differs from the ordinary Hessian by $-108/125$. Thus the general-metric theorem has an instance where the Christoffel contribution is nonzero. The cutoff also makes $g$ vanish near the ambient origin. The result uses the specified local tube.
+
+\section{Constant coefficients with a coupled stable mode}
+A separate exact polynomial family isolates the effect of normal relaxation. With base $y$, critical normal $x$, stable normal $w$, and arbitrary real constants $\varphi,\psi,c,D,b$, take
+\[
+ g=\tfrac12(2+y)x^2+\varphi x^3+\psi x^4+\tfrac12w^2+c x^2w,
+ \qquad h=-y+\tfrac12Dx^2+bw .
+\]
+At the threshold $y=0$ the stable eigenvalue is one and $F=0$. The exact step reads
+\[
+ x^+=-x(1+y+3\varphi x+4\psi x^2+2cw+\eps D),\quad
+ y^+=y+\eps-x^2/2,\quad w^+=-cx^2-\eps b .
+\]
+Eliminating $w$ gives $\psi_e=\psi-c^2/2$. Consequently $\sigma^2=2$ and
+\[
+ \kappa=2\big[1+8(\psi-c^2/2)-18\varphi^2\big].
+\]
+The term $D$ shifts the scaled momentum, and $b$ shifts the stable equilibrium. The dedicated proof establishes bounded-depth tracking, physical action drift, and the normal window estimate for this constant-coefficient family. The variable coefficients and metric transport of Theorem~S enter its general proof in Section~3.
+
+\section{Which hypotheses are detected by counterexamples?}\label{sec:obst}
+\textbf{Full-tube factorization and isotropic derivatives.} In a flat valley, rotate the normal eigenframe at unit speed in a tangential direction. Take sharpness $s(u)=2+u+u^2$ and stable eigenvalue one. The tangential correction contains $(1-s(u))xw$. At $u=0$, $x=t$, $\eps=t^2$, $w=\pm t^2$, both points are legal entries of depth zero. Any smooth coefficient of $x$ bounded by $C(\eps+\|\xi\|^2)$ throughout the tube must have zero stable derivative at the origin. Matching the two steps to error $O(t^4)$ forces that derivative to approach $-1$. Even on the segment $|w|\le t^2$, the tangential correction varies by $2t^3$ while an isotropic derivative bound $C\lambda$ would give only $4Ct^4$. Section~3 uses the larger derivative bound $C\sqrt\lambda$ in the stable directions.
+
+A different obstruction uses a sphere with a radial stable displacement $w=t$, $x=0$, $\eps=t^2$. A component of the physical footpoint is $t^2/\sqrt{1+5t^4/4}$. The one-step base prediction in every orthonormal normal frame gives $t^2(1+t)$. Their difference has magnitude at least $t^3$ for $t>0$, exceeding any uniform $O(t^4)$ full-tube bound. This point lies outside every fixed cone $|w|\le K\lambda$ for small $t$. For the window observable an independent example has an allowed $O(\sqrt\eps)$ tangential entry offset that persists. Measuring from the reference position produces an order-one tangential second moment. Subtracting the actual footpoint removes it.
+
+\textbf{The depth coefficient $3/2$.} On the flat valley let $s(y)=2+y+y^2$ and
+\[
+ g=s(y)x^2/2,\qquad h=-y+s(y)(-x+x^2/2).
+\]
+The projected reference starting at $y=0$ stays there. The exact branch $x_*=\eps/(1+\eps)$ is invariant and $y^+=y+\eps+\eps^2(1+2y)/(2(1+\eps))$. At $k\eps=1$ the base has moved at least one. Its distance from the prescribed center $\eps$ is $\eps^2/(1+\eps)$, so $E_*=(3/2)\log(1/\eps)+\log(1+\eps)$. In the fixed rescaled tilt $2h$, the branch is $2\eps/(1+2\eps)$ and its depth becomes $(3/2)\log(1/\eps)+\log((1+2\eps)/4)$. For small $\eps$ this falls inside the closed coefficient-$3/2$ range, and the displacement is at least $2$ by slow time one. Thus $3/2$ is a sharp obstruction at the endpoint for the first-order center. Sufficiency throughout the open range $0\le E\le\theta\log(1/\eps)$, $\theta<3/2$, remains an open extension.
+
+\textbf{A stable entry can destroy a seed.} With the same $s$, take
+\[
+ g=\tfrac12\{(s(y)-1)(x-w^2)^2+x^2+w^2\},\qquad h=-y .
+\]
+Start at $(x,w,y)=(\eps,\sqrt\eps,0)$. Its depth is $\tfrac12\log(1/\eps)$. One true gradient step takes a point on $x=w^2$ to $(0,0,y+\eps)$, after which the orbit stays on the valley. The error in $y$ reaches one by slow time one. This refutes the proposed extension that allows all $O(\sqrt\eps)$ stable entries at logarithmic depth. The example uses a growing depth. The largest stable-entry class at bounded depth remains undetermined here.
+
+\section{Two-cycles and exit in standard forms}\label{sec:cycles}
+The results of this section hold for standard forms: a flat valley with base coordinates $y$, one normal coordinate $x$, and no stable directions. They are proved in Lean, but they are not general theorems and do not follow from Theorem~S.
+
+\textbf{Exact two-cycles in the matched family.} Let $s(y)$ be smooth with $s=2$ on a regular sheet, and take $g=s\,x^2/2$, $h=-s$, so that $g+\eps h=s(y)(x^2/2-\eps)$. Along the sheet $F=0$ and $\kappa=2a^2>0$. At every sheet point and every $\eps>0$ the pair $x=\pm\sqrt{2\eps}$ is an exact two-cycle, since the valley gradient $\nabla s\,(x^2/2-\eps)$ vanishes there. For one valley coordinate, $\sigma^2>0$ and the fourth revision's smooth class with cubic, quartic and quintic normal terms, every sufficiently small $\eps$ still gives a true two-cycle with $x^2/\eps\to\sigma^2$. Its two-step Jacobian has determinant $1+2\eps\kappa+o(\eps)$. For $\kappa<0$ the cycle attracts every seed $y_0=0$, $|x_0|=\sqrt\eps e^{-E}$, $0\le E\le M$, as the iteration count tends to infinity. For $\kappa>0$ it is linearly repelling.
+
+\textbf{A stationary sheet without exact two-cycles.} With valley coordinates $(y,z)$, $s(y)=2+y+y^2$ and $c\in\{0,-2\}$, take the analytic losses
+\[
+ g=\tfrac12 s(y)x^2+(c+e^z)x^4+2x^6,\qquad h=-y .
+\]
+Here $g\ge0$ with zero set $x=0$. Along the whole critical sheet $y=0$ one has $\sigma^2=2$, $F=0$, $\varphi=0$ and $\kappa=16(c+e^z)$, which equals $16$ or $-16$ at $z=0$. Nevertheless, for every $\eps>0$ no point of $\R^3$ is fixed by two gradient steps. The step gives $z^+=z-e^zx^4$, so $z$ strictly decreases unless $x=0$, and on $x=0$ it moves $y$ by $\eps$. The projected flow is stationary at order $\eps$, while the quartic term moves the iterates along the valley at higher order. In the matched family the exact cycle comes from the vanishing of the valley gradient at $x^2=2\eps$.
+
+Our example shows that, in the tilt-driven setting, exact two-cycles need not exist when the projected flow is stationary only to leading order: higher-order terms can move the iterates along a valley of dimension at least two. This echoes the approach of MacDonald and Vidal, who introduce an invariance hypothesis to obtain exact two-cycles. Their Assumption~3.4 requires a neighbourhood of zero in the span of the top normal direction over the minimizing manifold to be invariant under gradient descent. Under it, for step sizes $\bar\eta$ slightly above $2/\lambda_1$, their Theorem~5.3 gives convergence to a two-cycle of amplitude $\Theta((\bar\eta\lambda_1-2)^{1/2})$ along that span \cite{mv}. The settings differ, since their loss has no tilt potential, and the obstruction says nothing about the necessity of their assumption in their setting.
+
+\textbf{A standard-form exit law.} The confinement loss $s(y)(x^2/2-\eps)$ with $s=2+y+y^2$ is a matched-family member with $\kappa=2$ at $y=0$. Start at $(x,y)=(\sqrt\eps,0)$ and let $t_*$ be $\eps$ times the first index with $|y_k|>1/4$. Then $t_*/\log(1/\eps)\to3/4$. Explicit bounds $\log(1/\eps)/4096\le t_*\le10^6\log(1/\eps)$ hold below an explicit threshold on $\eps$. This is a standard-form result. In the general setting an exit law needs slow horizons of order $\log(1/\eps)$, beyond the fixed horizons of Theorem~S. A lifetime statement also needs a positive lower bound on the initial action. For $s=2+y+y^2/2$ and $h=-y/2$, where $\kappa=1/2$, the exact two-cycle $x=\pm\sqrt\eps$ never leaves. For each finite number of steps there are orbits of arbitrarily small positive initial action that stay near both phases of that cycle.
+
+\section{Measurements in the original Euclidean coordinates}\label{sec:measure}
+\textbf{Spherical drift.} In height coordinates let $p=(u,v)^\top$. The metric on the hemisphere is $G=I+pp^\top/(1-|p|^2)$. Sharpness and tilt are affine functions of $p$. The ambient reference flow is $(R/\cosh t,R\tanh t,a_0)$. The intrinsic Hessian of the coordinate height $n_i$ on the unit sphere is $-n_i G$. Substitution in \eqref{eq:kappa} gives
+\[
+ \int_0^T\kappa(Y(t))\,dt=\frac{32}{25}T-\frac{221}{125}\log\cosh T .
+\]
+Replacing the covariant Hessians by ordinary height-coordinate second derivatives increases the prediction by $\log\cosh T$. At $T=1$ the two values are $0.5130755$ and $0.9468563$. These evaluations use the explicit spherical losses on the sampled annulus. The formal witness separately establishes the local geometry, the projected arc, and a nonzero Hessian correction.
+
+\begin{center}\small
+\begin{tabular}{rrr}\toprule
+$\eps$ & Measured $\log(I(1)/I(0))$ & Largest absolute error at 11 times\\\midrule
+$10^{-4}$ & $0.5116286$ & $0.0233728$\\
+$10^{-5}$ & $0.5126191$ & $0.0068688$\\
+$10^{-6}$ & $0.5117321$ & $0.0023018$\\\bottomrule
+\end{tabular}
+\end{center}
+The three step sizes were run independently at 50 and 75 decimal digits. The six runs give 66 area samples, with maximum difference $1.26\times10^{-43}$ between precision levels for the sampled log ratios. The table rounds the 75-digit results.
+
+\textbf{Stable coupling and matrix factorization.} Nine geometric models were sampled through $T=1/2$ at two step sizes and two decimal precisions. In the combined model the valley contains a circle of radius three, the threshold is curved, the critical normal rotates and couples to two stable modes of eigenvalues $1/2,3/2$, and the tilt acts in the normal directions. The predicted terminal log action ratio is $-0.080611$. The measured values at $\eps=10^{-4},10^{-5}$ are $-0.085427,-0.084549$. The largest error over the 11 sampled times decreases from $0.04473$ to $0.01876$.
+
+For a rectangular rank-one matrix factorization let $u=(1,2,2)/3$, $v=(3,4)/5$, and use $g(P,Q)=\|PQ^\top-(3/5)uv^\top\|_F^2/2$, $h=\|Q\|^2/2$. On $(P,Q)=(a_1u,b_1v)$ with $a_1b_1=3/5$ and $(a_1^2,b_1^2)=(9/5,1/5)$, the top eigenvalue is two and the spectral gap is $1/5$. Direct differentiation gives $a^2=128/25$, $\sigma^2=1/8$, $\varphi^2=9/50$, $\psi_e=9/200$ and a stationary center with $\kappa=-0.17$. The 11-point slopes of $\log(I/I_0)$ are $-0.155631,-0.167729$ for $10^{-4},10^{-5}$. On the finer grid the measured spectral gap ranges from $0.199522$ to $0.200444$. Replacing $h$ by $\|P\|^2/2$ gives $\sigma^2=-9/8$ at entry, violating strict complementarity. A rank-zero target can instead give two critical eigenvalues. All tabulated simulations used arbitrary-precision arithmetic.
+
+\section{Relation to central-flow and bifurcation results}\label{sec:relation}
+Cohen et al.\ formulate the complementarity-based central flow \cite{central}. Damian, Nichani and Lee prove a local self-stabilization coupling (Theorem~1) and a square-root-logarithmic upper bound for the associated constant-coefficient ODE (Corollary~1) \cite{damian}. Chodron de Courcel gives a quantitative mean--covariance approximation on a time interval controlled by sharp-valley parameters (Theorem~2.1) \cite{mf}. Rod flow and edge flow give further continuous descriptions of oscillatory paths \cite{rod,edge}. Theorem~S controls ambient position, physical action and normal windows on each fixed slow horizon along a driven simple threshold.
+
+Arora, Li and Panigrahi prove that perturbed normalized gradient descent tracks the Riemannian gradient flow of $\log\lambda_1$ on the manifold of minimizers, and that perturbed gradient descent on $\sqrt L$ tracks that of $\lambda_1$ \cite[Theorems~4.4 and 4.6]{alp}. Both hold over a number of steps of order the inverse square of the learning rate, with errors of first and of one-half order in the learning rate. They leave the edge of stability for $L$ itself to future work. Lyu, Li and Arora derive a sharpness-reduction flow for normalization layers with weight decay \cite{lla}. These mechanisms rely on normalization or on the nonsmooth loss $\sqrt L$. Theorem~S concerns gradient descent with a constant step on a smooth loss, with the sharpness held at the threshold by the tilt.
+
+In Berthier's driven example (4.1), $g=\frac12(y+\zeta x)x^2$ and $h=-x-y$, with learning rate $\eta_0$ on $g+\eps h$ \cite{berthier}. Multiplying the loss by $\eta_0$ gives unit steps with the same $\eps$, and near $y=2/\eta_0$ the data satisfy every hypothesis of Theorem~S. The valley is $x=0$ with frame $\partial_x$, there are no stable directions, so the spectral condition is vacuous, $a=\eta_0>0$, $\sigma^2=2>0$, and $F=0$, so the constant arc serves for every $T$. The translation in $A_k$ absorbs the normal drive, and \eqref{eq:kappa} gives $\kappa=\eta_0^2(2-9\zeta^2)$. His Result~4.4 is a formal energy law at order-one energy on the slow time $\eps k$. Theorem~S gives a rigorous version of it at bounded depth and on fixed slow horizons, for entries of amplitude at most $\sqrt\eps$. It extends the law to stable coupling, curved valleys with a moving metric, and general smooth tilts. To compare energy and action let $H=\eta_0^2 E_B$, $u=\eta_0 y_1$ and let $P$ denote the frozen oscillator period. Then $dI/dH=P/(2\pi)$ and $I=P\langle u^2\rangle/(2\pi)$ by the area integral around the periodic orbit. Thus the action law $\dot I=\kappa I$ recovers $\dot E_B=\kappa\langle y_1^2\rangle$ in that model.
+
+Itin relates seed memory during a slow sweep to delayed instability and entry--exit amplification \cite{itin}. Section~\ref{sec:obst} measures a seed on the active threshold relative to a first-order transverse center. The flip coefficient $8\psi_e-18\varphi^2$ is related to the two-step stability criteria of Mulayoff--Stich and Chen--Bruna \cite{ms,cb}. As noted after \eqref{eq:kappa}, what is specific here is its place in the drift rate. Gan analyzes bifurcations and dynamics near manifolds of minima \cite{gan}. MacDonald and Vidal prove convergence near a manifold of flat minima without a tilt, where the sharpness decreases along the manifold. They state that their results do not address the progressive-sharpening or edge-of-stability regimes, except at the tail end after the manifold of flat minima has been found, and they anticipate that a geometric analysis will be useful for these regimes \cite[Section~6]{mv}. Section~\ref{sec:cycles} compares their invariance hypothesis with our obstruction. For the stochastic sharpness gap, the leading term $\Delta S=\eta\beta\sigma_u^2/(4\alpha)$ is due to Liao et al.\ under their stationary balance assumptions \cite{gap}. The present theorem concerns deterministic gradient descent.
+
+\linespread{1.0}\selectfont
+\section{Geometric inputs and verification}
+For an embedded smooth valley the tubular neighborhood theorem provides the local normal chart \cite[Theorem~6.24]{lee}. For a smooth Hermitian matrix field with separated simple eigenvalue the contour formula gives a smooth spectral projection \cite[Proposition~2.1 and Corollary~2.2]{texier}. Projecting a fixed nonorthogonal vector and normalizing it gives a smooth unit eigenvector locally. Compactness supplies finitely many such frames along the reference arc. In Lean the ambient theorem takes its Fermi tube as data. The proof constructs adapted frames and compares the orbit across them. Each example in Section~4 constructs a true tube with a smooth inverse.
+
+The modules below identify the formal statements and their checks. Paths are relative to the \src{lean/EoS} directory of the accompanying repository.
+\begin{itemize}\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{1pt}
+\item \src{R5FermiCoreStatement.lean} fixes the physical theorem. \src{R5BoundedFermiChecks.lean} checks its general and isometric forms.
+\item \src{R5FermiWitnessChecks.lean} applies the theorem to the three concrete tubes, with positive-time arcs and admissible physical entries.
+\item \src{R5ConeChecks.lean} checks the directional remainder and its counterexample. \src{ChecksR5.lean} includes the seed obstructions, \src{R5CycleObstruction.lean} and \src{R5LifetimeObstruction.lean}.
+\item \src{ChecksR4.lean} checks the standard-form results of Section~\ref{sec:cycles}: \src{R4Matched.lean}, \src{R4CycleFinal.lean} and \src{R4ExitSharpFinal.lean}.
+\end{itemize}
+In the repository, the script \src{verify.sh} builds every module and checks that each recorded theorem depends only on the axioms \src{propext}, \src{Classical.choice} and \src{Quot.sound}. The file \src{FROZEN_STATEMENTS.sha256} lists the SHA-256 hashes of the formal statement files, each fixed before its proof was written. The sphere, geometric models and factorization data in Section~\ref{sec:measure} are generated by the corresponding arbitrary-precision scripts in \src{numerics}.
+
+\section*{Use of AI tools}
+This work was produced with AI agents. The author chose the problem, designed the research workflow (written task specifications, formal statements frozen and hashed before their proofs, review of every stage by a second AI system, and machine verification) and validated each stage. The derivations, proofs, Lean formalization and numerical experiments were produced by AI coding agents, mainly OpenAI's Codex, with review and revisions by Anthropic's Claude. Every theorem stated as verified is checked in Lean~4 with Mathlib against the three axioms above, and the author reproduced the complete verification from a clean clone. The author has not yet worked through every proof line by line. The correctness of the verified statements rests on the formal verification; the informal exposition may contain imprecisions.
+
+\begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{0pt}\raggedright
+\bibitem{central} J. M. Cohen et al., \emph{Understanding Optimization in Deep Learning with Central Flows}. \arx{2410.24206}.
+\bibitem{berthier} R. Berthier, \emph{The Multiple Timescales of Gradient Descent on the Edge of Stability: A Perturbative Derivation of the Central Flow}. \arx{2609.01034}.
+\bibitem{rod} E. Regis and S. Chewi, \emph{Rod Flow}. \arx{2602.01480}.
+\bibitem{edge} P. Marion, \emph{Edge Flow}. \arx{2606.18080}.
+\bibitem{damian} A. Damian, E. Nichani and J. D. Lee, \emph{Self-Stabilization: The Implicit Bias of Gradient Descent at the Edge of Stability}. \arx{2209.15594}.
+\bibitem{mf} A. Chodron de Courcel, \emph{Mean--Fluctuation Dynamics at the Edge of Stability}. \arx{2606.05326v2}.
+\bibitem{itin} A. Itin, \emph{Physics-Inspired Optimizers beyond the Edge of Stability: Period-Two Orbits and Delayed Instability}. \arx{2610.27321v2}.
+\bibitem{ms} R. Mulayoff and S. U. Stich, \emph{On the Stability of Nonlinear Dynamics in GD and SGD: Beyond Quadratic Potentials}. \arx{2602.14789}.
+\bibitem{cb} L. Chen and J. Bruna, \emph{Beyond the Edge of Stability via Two-step Gradient Updates}. \arx{2206.04172}.
+\bibitem{gan} E. Gan, \emph{A Bifurcation Theory Framework for Gradient Descent on the Edge of Stability}. \arx{2606.15551}.
+\bibitem{mv} L. E. MacDonald and R. Vidal, \emph{Dynamics of Gradient Descent with Large Step Size Near a Manifold of Flat Minima}. \arx{2607.08380v2}.
+\bibitem{alp} S. Arora, Z. Li and A. Panigrahi, \emph{Understanding Gradient Descent on Edge of Stability in Deep Learning}. \arx{2205.09745v3}.
+\bibitem{lla} K. Lyu, Z. Li and S. Arora, \emph{Understanding the Generalization Benefit of Normalization Layers: Sharpness Reduction}. \arx{2206.07085}.
+\bibitem{regis} E. Regis, \emph{Variational Structure at the Edge of Stability}. \arx{2608.21660}.
+\bibitem{gap} F. Liao, A. Kolomvaki and A. Kyrillidis, \emph{SGD at the Edge of Stability: The Stochastic Sharpness Gap}. \arx{2604.21016}.
+\bibitem{lee} J. M. Lee, \emph{Introduction to Smooth Manifolds}, second edition, Springer, 2012. \href{https://doi.org/10.1007/978-1-4419-9982-5}{Graduate Texts in Mathematics 218}.
+\bibitem{texier} B. Texier, \emph{Basic matrix perturbation theory}, L'Enseignement Math\'ematique 64 (2018), 249--263. \href{https://ems.press/journals/lem/articles/16370}{Publisher's version}.
+\end{thebibliography}
+\end{document}

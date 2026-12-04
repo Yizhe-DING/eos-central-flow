@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Action drift and central-flow tracking at a simple stability threshold"
+authors:
+  - family-names: "Ding"
+    given-names: "Yizhe"
+version: "1.0"
+date-released: 2026-12-04
+license: Apache-2.0
+keywords:
+  - edge of stability
+  - gradient descent
+  - central flow
+  - Lean 4

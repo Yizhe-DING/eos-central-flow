@@ -1,0 +1,221 @@
+module
+public import EoS.R5ConeCoupledEntrance
+
+/- Goal: physical drift and position for a genuinely stable-coupled loss.
+   Progress: return the prepared full-horizon law to the original action.
+   Next: derive covariance of the full two-dimensional normal displacement. -/
+@[expose] public section
+noncomputable section
+namespace EoS.R5.CoupledPolynomial
+open R3.Action R4.Action Set
+open scoped ContDiff
+
+def physicalAction (t : ℝ) (p : Point) := envF 1 (Real.log (|p.1.1|/t)) (p.1.2/t)
+
+private theorem smooth_phase : ContDiff ℝ ∞ (fun p : Phase => envF 1 p.1 p.2) := by
+  rw [← contDiffOn_univ]
+  let F : Phase → CircleState := fun p => (1,p)
+  have sm : ContDiffOn ℝ ∞ F univ := contDiffOn_const.prodMk contDiffOn_id
+  have sub : MapsTo F univ positiveCylinder := fun _ _ => by change (0:ℝ) < 1; norm_num
+  have comp : ContDiffOn ℝ ∞ (phaseArea ∘ F) univ := physical_differentials.1.comp sm sub
+  simpa only [phaseArea,F,Function.comp_def] using comp
+
+private def rectangle (R : ℝ) := Icc (-R) R ×ˢ Icc (-R) R
+
+private theorem in_rectangle {R l u : ℝ} (hl : |l| ≤ R) (hu : |u| ≤ R) : (l,u) ∈ rectangle R :=
+  ⟨abs_le.mp hl,abs_le.mp hu⟩
+
+private theorem compact_phase (R : ℝ) : ∃ U L : ℝ, 1 ≤ U ∧ 0 ≤ L ∧
+    (∀ p : Phase, p ∈ rectangle R → |envF 1 p.1 p.2| ≤ U) ∧
+    ∀ l u v : ℝ, (l,u) ∈ rectangle R → (l,v) ∈ rectangle R →
+      |envF 1 l u-envF 1 l v| ≤ L*|u-v| := by
+  have hc : IsCompact (rectangle R) := isCompact_Icc.prod isCompact_Icc
+  obtain ⟨A,hA⟩ := hc.bddAbove_image smooth_phase.continuous.abs.continuousOn
+  obtain ⟨K,hK⟩ := smooth_phase.contDiffOn.exists_lipschitzOnWith (by simp)
+    ((convex_Icc (-R) R).prod (convex_Icc (-R) R)) hc
+  refine ⟨max 1 A,K,le_max_left ..,K.coe_nonneg,fun p hp =>
+    (hA (mem_image_of_mem _ hp)).trans (le_max_right ..),?_⟩
+  intro l u v hu hv
+  have h := hK.dist_le_mul (x:=(l,u)) hu (y:=(l,v)) hv
+  simpa only [Real.dist_eq,Prod.dist_eq,dist_self,max_eq_right (abs_nonneg (u-v))] using h
+
+/-- Actual GD from arbitrary bounded stable entries. The transverse Hessian
+    and stable tilt translate the fast momentum by t(D−2ab); the observation
+    here uses the untranslated physical momentum y/t. -/
+theorem true_drift_tracking (φ ψ a D b T B M : ℝ) (hT : 0 ≤ T) (hB : 0 ≤ B) (hM : 0 ≤ M) :
+    ∃ C μ : ℝ, 0 < C ∧ 0 < μ ∧ ∀ ε E : ℝ, 0 < ε → ε ≤ μ → 0 ≤ E → E ≤ M →
+    ∀ p : Point, |p.1.1| = Real.sqrt ε*Real.exp (-E) → |p.1.2| ≤ B*Real.sqrt ε → |p.2| ≤ B*ε →
+    ∀ k : ℕ, (k:ℝ)*ε ≤ T →
+      let z := (trueStep φ ψ a D b ε)^[k] p
+      z.1.1 ≠ 0 ∧ |z.1.1|+|z.1.2| ≤ C*Real.sqrt ε ∧
+      |physicalAction (Real.sqrt ε) z -
+        Real.exp ((2*(1+8*(ψ-a^2/2)-18*φ^2))*((k:ℝ)*ε))*physicalAction (Real.sqrt ε) p| ≤ C*Real.sqrt ε := by
+  let κ := 2*(1+8*(ψ-a^2/2)-18*φ^2)
+  let shiftD := D-2*a*b
+  let G := Real.exp (|κ| *T)
+  have gpos : 0 < G := Real.exp_pos _
+  let R := M+B+|shiftD|
+  obtain ⟨U,_,hU,_,initial,_⟩ := compact_phase R
+  let W := B+|b|
+  let S : Set Point := (Icc (-1,-R) (1,R) ∩ {v : Phase | Real.exp (-M) ≤ |v.1|}) ×ˢ Icc (-W) W
+  have compactS : IsCompact S := (isCompact_Icc.inter_right (isClosed_le continuous_const continuous_fst.abs)).prod isCompact_Icc
+  have clean (z : Point) (hz : z ∈ S) : z.1.1 ≠ 0 := abs_pos.mp ((Real.exp_pos _).trans_le hz.1.2)
+  obtain ⟨H,μ,hH,hμ,prop⟩ := raw_propagation φ ψ a T hT S compactS clean
+  have Gu : 0 ≤ G*U := mul_nonneg gpos.le (by linarith)
+  obtain ⟨K,hK,box⟩ := area_coercive 1 (by norm_num) (G*U+H) (by linarith)
+  obtain ⟨_,L,_,hL,_,lip⟩ := compact_phase (K+|shiftD|)
+  let P := Real.exp K+K+|shiftD|
+  let J := H+(1+G)*(L*|shiftD|)
+  have hP : 0 < P := by dsimp [P]; linarith [Real.exp_pos K,abs_nonneg shiftD]
+  have hJ : 0 < J := by dsimp [J]; positivity
+  refine ⟨P+J,min μ 1,add_pos hP hJ,lt_min hμ zero_lt_one,?_⟩
+  intro ε E he hμ' hE hem p hx hy hw
+  let t := Real.sqrt ε
+  have ht : 0 < t := Real.sqrt_pos.mpr he
+  have t2 : t^2 = ε := Real.sq_sqrt he.le
+  have t1 : t ≤ 1 := Real.sqrt_le_iff.mpr ⟨zero_le_one,(hμ'.trans (min_le_right ..)).trans (by norm_num)⟩
+  let z (i : ℕ) := (trueStep φ ψ a D b ε)^[i] p
+  let n (i : ℕ) := normalized a D b t (z i)
+  have z0 : z 0 = p := rfl
+  have next (i : ℕ) : n (i+1) = raw a (3*φ) (4*ψ) t (n i) := by
+    change normalized a D b t (_^[(i+1)] p) = _
+    rw [Function.iterate_succ_apply']
+    simpa only [t2] using normalized_step φ ψ a D b ht.ne' (z i)
+  have x0 : |(n 0).1.1| = Real.exp (-E) := by
+    change |p.1.1/t| = _
+    rw [abs_div,abs_of_pos ht,hx]
+    change t*Real.exp (-E)/t = _
+    field_simp
+  have off : |t*shiftD| ≤ |shiftD| := by
+    rw [abs_mul,abs_of_pos ht]; simpa using mul_le_mul_of_nonneg_right t1 (abs_nonneg shiftD)
+  have u0 : |p.1.2/t| ≤ B := by rw [abs_div,abs_of_pos ht]; exact (div_le_iff₀ ht).mpr hy
+  have n0 : |(n 0).1.2| ≤ B+|shiftD| := (abs_add_le ..).trans (add_le_add u0 off)
+  have ell0 : Real.log (n 0).1.1 = -E := by rw [←Real.log_abs,x0,Real.log_exp]
+  have cap : |oscArea (n 0).1| ≤ U := by
+    apply initial (Real.log (n 0).1.1,(n 0).1.2) (in_rectangle ?_ ?_)
+    · rw [ell0,abs_neg,abs_of_nonneg hE]; dsimp [R]; linarith [abs_nonneg shiftD]
+    · dsimp [R]; linarith
+  have mag : |(n 0).1.1| ≤ 1 := x0.trans_le (Real.exp_le_one_iff.mpr (by linarith))
+  have low : Real.exp (-M) ≤ |(n 0).1.1| := by rw [x0]; exact Real.exp_le_exp.mpr (by linarith)
+  have wsmall : |p.2/t^2| ≤ B := by rw [abs_div,abs_of_pos (sq_pos_of_pos ht),t2]; exact (div_le_iff₀ he).mpr hw
+  have initialW : |(n 0).2| ≤ W := (abs_add_le ..).trans (add_le_add wsmall le_rfl)
+  have vr : |(n 0).1.2| ≤ R := by dsimp [R]; linarith
+  have inside : n 0 ∈ S := ⟨⟨⟨⟨(abs_le.mp mag).1,(abs_le.mp vr).1⟩,(abs_le.mp mag).2,(abs_le.mp vr).2⟩,low⟩,abs_le.mp initialW⟩
+  have estimates := prop ε he (hμ'.trans (min_le_left ..)) n inside next
+  have gain (k : ℕ) (hk : (k:ℝ)*ε ≤ T) : Real.exp (κ*((k:ℝ)*ε)) ≤ G :=
+    Real.exp_le_exp.mpr ((mul_le_mul_of_nonneg_right (le_abs_self κ) (by positivity)).trans
+      (mul_le_mul_of_nonneg_left hk (abs_nonneg κ)))
+  have bound (k : ℕ) (hk : (k:ℝ)*ε ≤ T) : (n k).1.1 ≠ 0 ∧
+      |Real.log (n k).1.1| ≤ K ∧ |(n k).1.2| ≤ K := by
+    obtain ⟨nz,err⟩ := estimates k hk
+    change |oscArea (n k).1-Real.exp (κ*((k:ℝ)*ε))*oscArea (n 0).1| ≤ H*t at err
+    have ge := mul_le_mul (gain k hk) cap (abs_nonneg _) gpos.le
+    have ev := mul_le_mul_of_nonneg_left (le_abs_self (oscArea (n 0).1)) (Real.exp_pos (κ*((k:ℝ)*ε))).le
+    have total : oscArea (n k).1 ≤ G*U+H := by
+      nlinarith only [(abs_le.mp err).2,ge,ev,mul_le_mul_of_nonneg_left t1 hH.le]
+    exact ⟨nz,box 1 _ _ (by norm_num) (le_refl _) total⟩
+  have comparison (k : ℕ) (hk : (k:ℝ)*ε ≤ T) :
+      |physicalAction t (z k)-oscArea (n k).1| ≤ (L*|shiftD|)*t := by
+    obtain ⟨_,hl,hu⟩ := bound k hk
+    let ell := Real.log (n k).1.1
+    have ell_eq : Real.log (|(z k).1.1|/t) = ell := by
+      change _ = Real.log ((z k).1.1/t); rw [← Real.log_abs ((z k).1.1/t), abs_div,abs_of_pos ht]
+    have shift : (z k).1.2/t = (n k).1.2 - t*shiftD := by simp [n,normalized,shiftD]
+    have hu' : |(z k).1.2/t| ≤ K+|shiftD| := by rw [shift]; exact (abs_sub ..).trans (add_le_add hu off)
+    have hl' : |ell| ≤ K+|shiftD| := hl.trans (le_add_of_nonneg_right (abs_nonneg _))
+    have diff := lip ell ((z k).1.2/t) (n k).1.2 (in_rectangle hl' hu')
+      (in_rectangle hl' (hu.trans (le_add_of_nonneg_right (abs_nonneg _))))
+    change |envF 1 (Real.log (|(z k).1.1|/t)) ((z k).1.2/t)-envF 1 ell (n k).1.2| ≤ _
+    rw [ell_eq]
+    apply diff.trans_eq
+    rw [shift,sub_sub_cancel_left,abs_neg,abs_mul,abs_of_pos ht]; ring
+  intro k hk
+  obtain ⟨nz,hl,hu⟩ := bound k hk
+  have nz' : (z k).1.1 ≠ 0 := by intro hz; exact nz (by simp [n,normalized,hz])
+  have absx : |(n k).1.1| ≤ Real.exp K := by
+    rw [← Real.exp_log (abs_pos.mpr nz),Real.log_abs]
+    exact Real.exp_le_exp.mpr (abs_le.mp hl).2
+  have posx : |(z k).1.1| ≤ Real.exp K*t := by
+    change |(z k).1.1/t| ≤ _ at absx
+    rw [abs_div,abs_of_pos ht] at absx
+    exact (div_le_iff₀ ht).mp absx
+  have posy : |(z k).1.2| ≤ (K+|shiftD|)*t := by
+    apply (div_le_iff₀ ht).mp
+    rw [← abs_of_pos ht,←abs_div]
+    have eq : (z k).1.2/t = (n k).1.2-t*shiftD := by simp [n,normalized,shiftD]
+    rw [eq]; exact (abs_sub ..).trans (add_le_add hu off)
+  refine ⟨nz',?_,?_⟩
+  · change |(z k).1.1|+|(z k).1.2| ≤ (P+J)*t
+    dsimp [P]; nlinarith only [posx,posy,mul_nonneg hJ.le ht.le]
+  · let gainK := Real.exp (κ*((k:ℝ)*ε))
+    have err := (estimates k hk).2
+    have g0 := comparison 0 (by simpa using hT)
+    have gk := comparison k hk
+    have tri := abs_add_le (physicalAction t (z k)-oscArea (n k).1)
+      ((oscArea (n k).1-gainK*oscArea (n 0).1)+gainK*(oscArea (n 0).1-physicalAction t p))
+    have tri' := abs_add_le (oscArea (n k).1-gainK*oscArea (n 0).1)
+      (gainK*(oscArea (n 0).1-physicalAction t p))
+    rw [abs_mul,abs_of_pos (Real.exp_pos _),abs_sub_comm (oscArea (n 0).1)] at tri'
+    have init := mul_le_mul (gain k hk) g0 (abs_nonneg _) gpos.le
+    change |physicalAction t (z k)-gainK*physicalAction t p| ≤ (P+J)*t
+    rw [show physicalAction t (z k)-gainK*physicalAction t p =
+      physicalAction t (z k)-oscArea (n k).1+
+      ((oscArea (n k).1-gainK*oscArea (n 0).1)+gainK*(oscArea (n 0).1-physicalAction t p)) by ring]
+    change |oscArea (n k).1-gainK*oscArea (n 0).1| ≤ H*t at err
+    change gainK*|physicalAction t p-oscArea (n 0).1| ≤ G*((L*|shiftD|)*t) at init
+    dsimp only [J]
+    nlinarith only [gk,err,tri,tri',init,mul_nonneg hP.le ht.le]
+
+
+/-- The window balance of the true unscaled normal displacement telescopes
+    exactly, starting at an arbitrary iterate. -/
+theorem normal_balance (φ ψ a D b ε : ℝ) (p : Point) (k L : ℕ) :
+    let z (i : ℕ) := (trueStep φ ψ a D b ε)^[i] p
+    ∑ j ∈ Finset.range L, (z (k+j)).1.1^2 =
+      2*((L:ℝ)*ε + (z k).1.2-(z (k+L)).1.2) := by
+  intro z
+  have step_y (i : ℕ) : (z (i+1)).1.2 = (z i).1.2+ε-(z i).1.1^2/2 := by
+    change (_^[(i+1)] p).1.2 = _
+    rw [Function.iterate_succ_apply',true_step_eq]
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [Finset.sum_range_succ,ih,Nat.cast_succ,Nat.add_succ,step_y]
+    ring
+
+/-- The bound on every window is uniform in its start time. Here the actual
+    footpoint displacement is x, and σ²=2. -/
+theorem true_covariance (φ ψ a D b T B M : ℝ) (hT : 0 ≤ T) (hB : 0 ≤ B) (hM : 0 ≤ M) :
+    ∃ C μ : ℝ, 0 < C ∧ 0 < μ ∧ ∀ ε E : ℝ, 0 < ε → ε ≤ μ → 0 ≤ E → E ≤ M →
+    ∀ p : Point, |p.1.1| = Real.sqrt ε*Real.exp (-E) → |p.1.2| ≤ B*Real.sqrt ε → |p.2| ≤ B*ε →
+    ∀ k L : ℕ, 0 < L → ((k+L : ℕ):ℝ)*ε ≤ T →
+      let z (i : ℕ) := (trueStep φ ψ a D b ε)^[i] p
+      |(∑ j ∈ Finset.range L, (z (k+j)).1.1^2)/((L:ℝ)*ε)-2| ≤ C/((L:ℝ)*Real.sqrt ε) := by
+  obtain ⟨C,μ,hC,hμ,law⟩ := true_drift_tracking φ ψ a D b T B M hT hB hM
+  refine ⟨4*C,μ,by positivity,hμ,?_⟩
+  intro ε E he hμ' hE hem p hx hy hw k L hL hT' z
+  have hk : (k:ℝ)*ε ≤ T := (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_add_right k L)) he.le).trans hT'
+  have get (i : ℕ) (hi : (i:ℝ)*ε ≤ T) : |(z i).1.2| ≤ C*Real.sqrt ε := by
+    have hb := (law ε E he hμ' hE hem p hx hy hw i hi).2.1
+    exact (le_add_of_nonneg_left (abs_nonneg _)).trans hb
+  have hyk := get k hk
+  have hyL := get (k+L) hT'
+  have hL' : 0 < (L:ℝ) := Nat.cast_pos.mpr hL
+  have hs := Real.sqrt_pos.mpr he
+  have hsum := normal_balance φ ψ a D b ε p k L
+  change (∑ j ∈ Finset.range L, (z (k+j)).1.1^2) = _ at hsum
+  rw [hsum]
+  change |2*((L:ℝ)*ε + (z k).1.2-(z (k+L)).1.2)/((L:ℝ)*ε)-2| ≤ _
+  rw [show 2*((L:ℝ)*ε + (z k).1.2-(z (k+L)).1.2)/((L:ℝ)*ε)-2 =
+    2*((z k).1.2-(z (k+L)).1.2)/((L:ℝ)*ε) by field_simp; ring,
+    abs_div,abs_of_pos (mul_pos hL' he),abs_mul,abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
+  have bound := (abs_sub _ _).trans (add_le_add hyk hyL)
+  calc
+    _ ≤ 2*(C*Real.sqrt ε+C*Real.sqrt ε)/((L:ℝ)*ε) :=
+      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left bound (by norm_num)) (by positivity)
+    _ = _ := by field_simp; nlinarith [Real.sq_sqrt he.le]
+
+
+#print axioms true_drift_tracking
+#print axioms true_covariance
+end EoS.R5.CoupledPolynomial
