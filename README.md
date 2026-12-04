@@ -2,6 +2,8 @@
 
 **Yizhe Ding** · December 2026
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24842345.svg)](https://doi.org/10.5281/zenodo.24842345)
+
 This repository is the formal (Lean 4) and numerical companion to the paper in [`paper/main.pdf`](paper/main.pdf).
 
 ## Summary
@@ -97,4 +99,9 @@ Copyright 2026 Yizhe Ding.
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). A DOI will be added after the Zenodo deposit.
+Archived on Zenodo:
+
+- Version 1.0: [doi:10.5281/zenodo.24842345](https://doi.org/10.5281/zenodo.24842345)
+- All versions (always resolves to the latest): [doi:10.5281/zenodo.24842344](https://doi.org/10.5281/zenodo.24842344)
+
+See also [`CITATION.cff`](CITATION.cff).

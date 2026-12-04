@@ -7,6 +7,12 @@ authors:
 version: "1.0"
 date-released: 2026-12-04
 license: Apache-2.0
+doi: 10.5281/zenodo.24842345
+repository-code: "https://github.com/Yizhe-DING/eos-central-flow"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24842344
+    description: "Concept DOI for all versions"
 keywords:
   - edge of stability
   - gradient descent
